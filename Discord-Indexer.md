@@ -22,8 +22,7 @@ Configure the Discord indexer in your `config.json`:
       "enabled": true,
       "channels": [
         "https://discord.com/channels/580269696369164299/1139908458968252457"
-      ],
-      "maxPages": 50
+      ]
     }
   }
 }
@@ -33,7 +32,6 @@ Configure the Discord indexer in your `config.json`:
 
 - `enabled`: Whether to run the Discord indexer
 - `channels`: Array of Discord forum channel URLs to index
-- `maxPages`: Maximum number of pages to scrape per channel (default: 50)
 
 ## Usage
 
@@ -50,9 +48,11 @@ npm run test:discord
 1. **Browser Launch**: Opens a Chromium browser window using Playwright
 2. **Manual Authentication**: Waits for user to log into Discord
 3. **Channel Navigation**: Navigates to each configured forum channel
-4. **Thread Scraping**: Iterates through forum threads looking for .dat attachments
+4. **Thread Scraping**: Iterates through ALL forum threads looking for .dat attachments
 5. **File Download**: Downloads level files and creates catalog entries
 6. **Progress Tracking**: Maintains `discord_processed.json` to avoid re-processing
+
+**Note**: The indexer automatically processes ALL posts in each channel without any limits, ensuring a complete catalog.
 
 ## Authentication
 
@@ -79,7 +79,6 @@ output/
 class DiscordIndexer {
   constructor(
     channels: string[],
-    maxPages: number,
     outputDir: string
   )
   
@@ -95,7 +94,7 @@ class DiscordIndexer {
 
 1. **Login Timeout**: Ensure you log in within the 2-minute window
 2. **Channel Access**: Verify you have access to the configured channels
-3. **Rate Limiting**: Discord may rate limit scraping; reduce `maxPages` if needed
+3. **Rate Limiting**: Discord may rate limit scraping; the indexer automatically handles this
 4. **Missing Attachments**: Some posts may have expired or deleted attachments
 
 ### Debug Mode

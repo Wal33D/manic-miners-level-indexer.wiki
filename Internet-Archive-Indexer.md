@@ -24,7 +24,6 @@ Configure the Archive indexer in your `config.json`:
       "enabled": true,
       "baseUrl": "https://archive.org/advancedsearch.php",
       "searchQuery": "manic miners levels OR rock raiders levels",
-      "maxPages": 10,
       "maxConcurrentDownloads": 3,
       "downloadTimeoutMs": 300000
     }
@@ -37,7 +36,6 @@ Configure the Archive indexer in your `config.json`:
 - `enabled`: Whether to run the Archive indexer
 - `baseUrl`: Internet Archive search API endpoint
 - `searchQuery`: Search query for finding levels (default: "manic miners levels OR rock raiders levels")
-- `maxPages`: Maximum number of search result pages to process
 - `maxConcurrentDownloads`: Number of simultaneous downloads (default: 3)
 - `downloadTimeoutMs`: Download timeout in milliseconds (default: 300000 / 5 minutes)
 
@@ -54,12 +52,14 @@ npm run index:archive
 
 The latest version uses an improved streaming architecture:
 
-1. **Search Phase**: Queries the Internet Archive API for matching items
+1. **Search Phase**: Queries the Internet Archive API for matching items (fetches ALL results)
 2. **Metadata Fetching**: Retrieves detailed metadata for each item
 3. **Download Management**: Streams downloads with progress tracking
 4. **ZIP Processing**: Extracts .dat files from downloaded archives
 5. **Cataloging**: Creates catalog entries with full metadata
 6. **State Management**: Maintains state for resume capability
+
+**Note**: The indexer automatically fetches ALL search results without any page limits, ensuring a complete catalog.
 
 ### Key Components
 
@@ -175,7 +175,7 @@ The indexer preserves comprehensive metadata:
 
 ## Best Practices
 
-1. **Start Small**: Test with `maxPages: 1` first
+1. **Start Small**: Test with a specific search query first
 2. **Monitor Progress**: Use the progress callback for status updates
 3. **Handle Errors**: Check the `errors` array in the result
 4. **Respect Rate Limits**: Don't set concurrent downloads too high
