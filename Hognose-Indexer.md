@@ -54,11 +54,55 @@ npm run index:hognose
 
 # Test Hognose functionality
 npm run test:hognose
+
+# Verify all 256 levels are properly indexed
+npm run verify:hognose
 ```
 
 ### Progress Tracking
 
 The indexer maintains a `hognose_processed.json` file to track which releases have been processed, preventing duplicate downloads.
+
+## Release Management
+
+The HognoseIndexer includes intelligent release management:
+
+### Default Behavior
+- Only processes the **latest release** (not all historical releases)
+- Automatically detects new releases
+- When a new release is found, clears old levels and indexes the new set
+- Maintains only the most current set of 256 levels
+
+### Advanced Options
+
+```typescript
+const indexer = new HognoseIndexer('charredUtensil/hognose', './output');
+
+// Default: Process latest release only, auto-replace on new release
+await indexer.indexHognose();
+
+// Process all historical releases
+await indexer.indexHognose(undefined, { latestOnly: false });
+
+// Force replace all existing levels
+await indexer.indexHognose(undefined, { replaceExisting: true });
+
+// Prevent auto-replacement on new release detection
+await indexer.indexHognose(undefined, { replaceExisting: false });
+```
+
+### Manual Level Management
+
+Clear all Hognose levels manually:
+
+```typescript
+const catalogManager = new CatalogManager('./output');
+await catalogManager.loadCatalogIndex();
+
+// Clear all Hognose levels
+const cleared = await catalogManager.clearLevelsBySource(MapSource.HOGNOSE);
+console.log(`Cleared ${cleared} Hognose levels`);
+```
 
 ## API Reference
 
