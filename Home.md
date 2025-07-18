@@ -4,14 +4,14 @@ Welcome to the manic-miners-level-indexer wiki!
 
 ## Overview
 
-The Manic Miners Level Indexer is a unified indexing system that combines multiple sources to create a comprehensive catalog of Manic Miners (Rock Raiders) custom levels. It automatically discovers, downloads, and catalogs levels from various community sources while generating visual previews and maintaining searchable metadata.
+The Manic Miners Level Indexer is a comprehensive TypeScript-based indexing system that automatically collects and catalogs custom levels for Manic Miners (Rock Raiders) from multiple community sources. It provides automated discovery, validation, and cataloging of custom levels with rich metadata, making it easy for players to find and enjoy community content.
 
 ## Source Indexers
 
 ### Active Indexers
-- **[Hognose Indexer](Hognose-Indexer)** - Indexes 256 procedurally generated levels from charredUtensil's Hognose project
-- **[Discord Indexer](Discord-Indexer)** - Fetches community-created levels shared in Discord forum channels
-- **[Internet Archive Indexer](Internet-Archive-Indexer)** - Discovers and downloads level collections from the Internet Archive
+- **[Discord Indexer](Discord-Indexer)** - Fetches community-created levels shared in Discord channels using the Discord API
+- **[Hognose Indexer](Hognose-Indexer)** - Indexes procedurally generated levels from charredUtensil's Hognose project
+- **[Internet Archive Indexer](Internet-Archive-Indexer)** - Discovers and downloads level collections from Archive.org
 
 ## Quick Start
 
@@ -30,22 +30,38 @@ The Manic Miners Level Indexer is a unified indexing system that combines multip
    ```json
    {
      "outputDir": "./output",
-     "tempDir": "./temp",
-     "generateThumbnails": true,
-     "generateScreenshots": true,
      "sources": {
-       "archive": { "enabled": true },
-       "discord": { "enabled": true },
-       "hognose": { "enabled": true }
+       "archive": {
+         "enabled": true,
+         "searchQueries": ["manic miners level"],
+         "maxConcurrentDownloads": 5
+       },
+       "discord": {
+         "enabled": true,
+         "channels": [
+           "683985075704299520",
+           "1139908458968252457"
+         ]
+       },
+       "hognose": {
+         "enabled": true,
+         "githubRepo": "charredUtensil/hognose"
+       }
      }
    }
    ```
 
-4. Run indexing:
+4. Set up Discord authentication (if using Discord indexer):
+   ```bash
+   # Create .env file with your Discord user token
+   echo "DISCORD_TOKEN=your_token_here" > .env
+   ```
+
+5. Run indexing:
    ```bash
    npm run index              # Index all sources
-   npm run index:hognose      # Index only Hognose
    npm run index:discord      # Index only Discord
+   npm run index:hognose      # Index only Hognose
    npm run index:archive      # Index only Archive
    ```
 
@@ -57,64 +73,85 @@ The Manic Miners Level Indexer is a unified indexing system that combines multip
 - Handles different file formats and archive structures
 
 ### 📦 Intelligent Deduplication
-- SHA-256 hash-based duplicate detection
+- SHA-256 hash-based duplicate detection across all sources
 - Preserves the highest quality version
 - Tracks source provenance
 
-### 🖼️ Visual Processing
-- Generates thumbnails (200x200) and screenshots (800x600)
-- Renders .dat files using biome-accurate colors
-- Supports all Rock Raiders terrain types
-
-### 📊 Progress Tracking
-- Real-time progress updates during indexing
-- Resume capability for interrupted operations
-- Detailed error reporting and logging
+### 📊 Comprehensive Metadata
+- Extracts title, author, description, and tags
+- Detects format versions (below-v1, v1, v2)
+- Maintains file hashes and timestamps
+- Preserves source-specific information
 
 ### 🔧 Modular Architecture
 - Plugin-based indexer system
-- Shared utilities and rendering engine
-- TypeScript for type safety
+- Shared utilities and validation
+- Full TypeScript type safety
+- Comprehensive test coverage
 
 ## Output Structure
 
 ```
 output/
-├── levels/                    # Individual level directories
+├── catalog_index.json          # Master catalog of all levels
+├── master_index.json          # Enhanced index with statistics
+├── levels-archive/            # Archive.org levels
+│   ├── catalog_index.json    # Source-specific catalog
+│   └── [uuid]/               # Individual level directory
+│       ├── catalog.json      # Level metadata
+│       └── level.dat         # Game data file
+├── levels-discord/           # Discord levels
 │   └── [uuid]/
-│       ├── catalog.json       # Level metadata
-│       ├── level.dat          # Original level file
-│       ├── thumbnail.png      # 200x200 preview
-│       └── screenshot.png     # 800x600 preview
-├── catalog_index.json         # Master catalog index
-├── master_index.json          # Searchable index with statistics
-├── archive_state.json         # Archive indexer state
-├── discord_processed.json     # Discord progress tracking
-└── hognose_processed.json     # Hognose release tracking
+│       ├── catalog.json
+│       └── level.dat
+├── levels-hognose/          # Hognose repository levels
+│   └── [uuid]/
+│       ├── catalog.json
+│       └── level.dat
+├── discord_direct_processed.json    # Discord indexing state
+├── archive_state.json              # Archive indexer state
+└── hognose_releases.json          # Hognose release tracking
 ```
 
 ## Advanced Usage
 
-### Catalog Management
+### Programmatic Access
 
 ```typescript
-// Access indexed levels programmatically
+import { MasterIndexer, IndexerConfig } from 'manic-miners-level-indexer';
 import { CatalogManager } from './src/catalog/catalogManager';
 
+// Configure and run indexing
+const config: IndexerConfig = {
+  outputDir: './output',
+  sources: {
+    archive: { enabled: true },
+    discord: { enabled: true, channels: ['1139908458968252457'] },
+    hognose: { enabled: true }
+  }
+};
+
+const indexer = new MasterIndexer(config);
+await indexer.indexAll();
+
+// Access indexed levels
 const catalog = new CatalogManager('./output');
 await catalog.loadCatalogIndex();
 
 const allLevels = await catalog.getAllLevels();
-const hognoseLevels = await catalog.getLevelsBySource(MapSource.HOGNOSE);
+const discordLevels = await catalog.getLevelsBySource(MapSource.DISCORD);
+
+// Get statistics
+const stats = await indexer.getCatalogStats();
+console.log(`Total levels: ${stats.totalLevels}`);
 ```
 
 ### Custom Configuration
 
 See individual indexer pages for detailed configuration options:
-- Search queries for Internet Archive
-- Discord channel selection
-- Concurrent download limits
-- Rendering preferences
+- Discord channel selection and authentication
+- Archive.org search queries and concurrency
+- Hognose repository configuration
 
 ## Development
 
@@ -123,9 +160,9 @@ See individual indexer pages for detailed configuration options:
 ```bash
 npm test                    # Run unit tests
 npm run test:coverage       # Generate coverage report
-npm run test:discord        # Test Discord indexer
-npm run test:hognose        # Test Hognose indexer
-npm run verify:hognose      # Verify all 256 levels indexed
+npm run test:quick          # Quick integration test
+npm run test:all            # Full integration test
+npm run test:analysis       # Test with detailed analysis
 ```
 
 ### Code Quality
@@ -142,25 +179,26 @@ npm run type-check          # Check TypeScript types
 - 4GB+ RAM recommended
 - ~2GB disk space for full index
 - Internet connection for downloading
+- Discord user token (for Discord indexing)
 
 ## Contributing
 
 We welcome contributions! Key areas:
 - New indexer sources
-- Improved rendering algorithms
+- Improved validation algorithms
 - Performance optimizations
 - Documentation improvements
 
 Please ensure:
-- All tests pass
-- Code follows existing patterns
-- TypeScript types are properly defined
+- All tests pass (`npm test`)
+- No TypeScript/ESLint errors (`npm run type-check && npm run lint`)
+- Code is formatted (`npm run format`)
 - Documentation is updated
 
 ## Support
 
 - [GitHub Issues](https://github.com/Wal33D/manic-miners-level-indexer/issues) - Bug reports and feature requests
-- [Discord Community](https://discord.gg/manicminers) - Questions and discussions
+- [Documentation](https://github.com/Wal33D/manic-miners-level-indexer/tree/main/docs) - Detailed guides
 
 ## License
 

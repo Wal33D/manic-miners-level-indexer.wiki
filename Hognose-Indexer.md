@@ -4,30 +4,17 @@ The Hognose Indexer is a specialized component of the Manic Miners Level Indexer
 
 ## Overview
 
-Hognose is a procedural map generator for Manic Miners that creates randomly generated cavern layouts. The Hognose Indexer monitors the GitHub releases of the Hognose project and automatically downloads new level packs as they become available.
+Hognose is a procedural map generator for Manic Miners that creates randomly generated cavern layouts. The Hognose Indexer monitors the GitHub releases of the Hognose project and automatically downloads level packs as they become available.
 
 ### What is Hognose?
 
-Created by [charredUtensil](https://github.com/charredUtensil), Hognose is an innovative procedural map generator that brings endless variety to Manic Miners gameplay. The project represents a fascinating exploration of algorithmic content generation, creating maps that feel authentic to the original Rock Raiders experience.
+Created by [charredUtensil](https://github.com/charredUtensil), Hognose is an innovative procedural map generator that brings endless variety to Manic Miners gameplay. The project uses sophisticated algorithms to generate authentic-feeling cave systems that could have been designed for the original Rock Raiders game.
 
-Hognose creates procedurally generated maps using:
-- Rule-based terrain generation
-- Support for different biomes (lava, ice caverns, etc.)
-- Hand-crafted generation rules (not AI-based)
-- Maps designed to feel like they could have been created in 1999
-
-**Note:** The original Hognose project is now deprecated in favor of [groundHog](https://github.com/charredUtensil/groundhog), but existing releases remain available.
-
-## How It Works
-
-1. **GitHub Release Monitoring**: The indexer polls the Hognose GitHub repository for new releases
-2. **Asset Detection**: Identifies ZIP files containing `.dat` level files in release assets
-3. **Download & Extraction**: Downloads and extracts level packs automatically
-4. **Cataloging**: Creates metadata for each level including:
-   - Level ID and title (extracted from filename)
-   - Author attribution (Hognose)
-   - Release information and tags
-   - File hashes for deduplication
+Key features of Hognose levels:
+- Procedurally generated cave systems
+- Multiple biome types (rock, ice, lava)
+- Balanced resource distribution
+- Authentic Rock Raiders gameplay feel
 
 ## Configuration
 
@@ -44,6 +31,11 @@ Configure the Hognose indexer in your `config.json`:
 }
 ```
 
+### Configuration Options
+
+- `enabled`: Whether to run the Hognose indexer
+- `githubRepo`: GitHub repository to monitor (default: "charredUtensil/hognose")
+
 ## Usage
 
 ### Running the Indexer
@@ -52,121 +44,183 @@ Configure the Hognose indexer in your `config.json`:
 # Run only Hognose indexing
 npm run index:hognose
 
-# Test Hognose functionality
+# Quick test with limited levels
+npm run test:hognose:quick
+
+# Full test of Hognose functionality
 npm run test:hognose
 
-# Verify all 256 levels are properly indexed
+# Verify all 256 levels are indexed
 npm run verify:hognose
 ```
 
-### Progress Tracking
+## How It Works
 
-The indexer maintains a `hognose_processed.json` file to track which releases have been processed, preventing duplicate downloads.
+1. **GitHub API Integration**: Queries GitHub releases API for available level packs
+2. **Release Processing**: Downloads ZIP files from release assets
+3. **Level Extraction**: Extracts .dat files from downloaded archives
+4. **Metadata Generation**: Creates catalog entries with procedural generation info
+5. **State Tracking**: Maintains processed releases in `hognose_releases.json`
 
-## Release Management
+### Release Structure
 
-The HognoseIndexer includes intelligent release management:
-
-### Default Behavior
-- Only processes the **latest release** (not all historical releases)
-- Automatically detects new releases
-- When a new release is found, clears old levels and indexes the new set
-- Maintains only the most current set of 256 levels
-
-### Advanced Options
-
-```typescript
-const indexer = new HognoseIndexer('charredUtensil/hognose', './output');
-
-// Default: Process latest release only, auto-replace on new release
-await indexer.indexHognose();
-
-// Process all historical releases
-await indexer.indexHognose(undefined, { latestOnly: false });
-
-// Force replace all existing levels
-await indexer.indexHognose(undefined, { replaceExisting: true });
-
-// Prevent auto-replacement on new release detection
-await indexer.indexHognose(undefined, { replaceExisting: false });
+Hognose releases typically contain:
 ```
-
-### Manual Level Management
-
-Clear all Hognose levels manually:
-
-```typescript
-const catalogManager = new CatalogManager('./output');
-await catalogManager.loadCatalogIndex();
-
-// Clear all Hognose levels
-const cleared = await catalogManager.clearLevelsBySource(MapSource.HOGNOSE);
-console.log(`Cleared ${cleared} Hognose levels`);
+hognose-v1.0.0.zip
+├── LEVEL01.DAT
+├── LEVEL02.DAT
+├── ...
+└── LEVEL256.DAT
 ```
 
 ## API Reference
 
-### HognoseIndexer Class
-
 ```typescript
 class HognoseIndexer {
-  constructor(githubRepo: string, outputDir: string)
+  constructor(
+    githubRepo: string,
+    outputDir: string
+  )
   
-  async indexHognose(progressCallback?: (progress: IndexerProgress) => void): Promise<IndexerResult>
+  async indexHognose(
+    progressCallback?: (progress: IndexerProgress) => void
+  ): Promise<IndexerResult>
 }
 ```
 
 ### Key Methods
 
-- `fetchHognoseReleases()`: Retrieves release list from GitHub API
+- `fetchHognoseReleases()`: Retrieves releases from GitHub API
 - `processHognoseRelease()`: Downloads and extracts level packs
-- `createLevelFromDatFile()`: Generates catalog metadata for each level
+- `processLevel()`: Creates catalog entry for each level
 
 ## Output Structure
 
-Processed levels are stored in:
 ```
 output/
-├── levels/
-│   ├── [level-id]/
-│   │   ├── catalog.json
-│   │   └── [level-name].dat
-└── hognose_processed.json
+├── levels-hognose/
+│   └── [uuid]/
+│       ├── catalog.json        # Level metadata
+│       └── LEVEL[XX].DAT       # Procedural level file
+├── hognose_releases.json       # Release tracking
+└── catalog_index.json          # Updated with Hognose levels
 ```
 
-## Integration
+### Catalog Metadata
 
-The Hognose indexer integrates with the master indexing system and can run alongside Discord and Internet Archive indexers for comprehensive level collection.
+Each Hognose level includes:
+
+```json
+{
+  "id": "uuid-v4",
+  "metadata": {
+    "title": "LEVEL42",
+    "author": "Hognose",
+    "description": "Procedurally generated level from Hognose",
+    "source": "hognose",
+    "sourceUrl": "https://github.com/charredUtensil/hognose/releases/...",
+    "releaseId": "v1.0.0",
+    "releaseDate": "2024-01-01T00:00:00Z",
+    "formatVersion": "v1",
+    "fileSize": 12345,
+    "fileHash": "sha256:...",
+    "tags": ["procedural", "hognose"]
+  }
+}
+```
+
+## Level Management
+
+### Processing Strategy
+
+The indexer processes Hognose releases intelligently:
+
+1. **Latest Release Only**: By default, only indexes the most recent release
+2. **Automatic Updates**: Detects new releases and updates the catalog
+3. **Clean Replacement**: Removes old levels when processing new releases
+4. **State Persistence**: Tracks processed releases to avoid redownloading
+
+### Manual Control
+
+```typescript
+// Process all historical releases (not just latest)
+await indexer.indexHognose(callback, { latestOnly: false });
+
+// Force reprocess existing releases
+await indexer.indexHognose(callback, { forceReprocess: true });
+```
+
+## GitHub API Considerations
+
+### Rate Limiting
+
+- The indexer respects GitHub's API rate limits
+- Unauthenticated: 60 requests/hour
+- Authenticated: 5000 requests/hour (if GitHub token provided)
+
+### Authentication (Optional)
+
+For higher rate limits, provide a GitHub token:
+
+```bash
+# In .env file
+GITHUB_TOKEN=your_github_personal_access_token
+```
 
 ## Performance
 
-- Typical indexing time: ~1-2 seconds for hundreds of levels
-- Efficient parallel processing of release assets
-- Automatic cleanup of temporary files
+- Typical processing time: 1-2 seconds for 256 levels
+- Efficient ZIP extraction in memory
+- Parallel processing of level files
+- Automatic cleanup of temporary data
 
 ## Troubleshooting
 
 ### Common Issues
 
-1. **GitHub API Rate Limiting**: The indexer respects GitHub's rate limits. If you hit limits, wait before retrying.
-2. **Missing Releases**: Ensure the configured repository exists and has public releases.
-3. **Extraction Errors**: Check disk space and permissions for temporary directories.
+1. **GitHub API Rate Limit**
+   - Solution: Wait for rate limit reset or provide GitHub token
 
-### Debug Logging
+2. **No Releases Found**
+   - Solution: Verify repository name and check for public releases
 
-Enable debug logging to see detailed operation information:
-```javascript
-logger.debug('Fetching Hognose releases from:', apiUrl);
+3. **ZIP Extraction Fails**
+   - Solution: Check available disk space and permissions
+
+4. **Duplicate Levels**
+   - Solution: The indexer automatically handles deduplication
+
+### Debug Information
+
+Enable debug logging:
+```typescript
+logger.debug('Processing Hognose release:', release.tag_name);
 ```
 
-## Credits
+## Integration Features
 
-Special thanks to [charredUtensil](https://github.com/charredUtensil) for creating the amazing Hognose procedural map generator. Their dedication to preserving and enhancing the Rock Raiders experience through algorithmic content generation has provided the community with hundreds of unique, playable levels.
+- **Cross-Source Deduplication**: Prevents duplicates across all sources
+- **Unified Catalog**: Integrates seamlessly with master catalog
+- **Progress Tracking**: Real-time updates during processing
+- **Error Recovery**: Continues processing after individual failures
+
+## Best Practices
+
+1. **Initial Setup**: First run downloads all 256 levels
+2. **Regular Updates**: Run periodically to check for new releases
+3. **Verification**: Use `npm run verify:hognose` to ensure completeness
+4. **Resource Usage**: Monitor disk space (each release ~5-10MB)
 
 ## Contributing
 
-When contributing to the Hognose indexer:
-1. Maintain compatibility with existing catalog format
-2. Preserve deduplication logic
-3. Handle edge cases (empty releases, missing assets)
-4. Add appropriate error handling and logging
+When working with the Hognose indexer:
+
+1. Maintain compatibility with GitHub API v3
+2. Preserve level naming conventions
+3. Handle missing or corrupted releases gracefully
+4. Test with both single and multiple releases
+5. Ensure proper cleanup of temporary files
+
+## Credits
+
+Special thanks to [charredUtensil](https://github.com/charredUtensil) for creating Hognose and providing the community with endless procedurally generated content for Manic Miners!
